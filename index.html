@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardápio — Ishikawa Burger</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0d0d0d;
+    --black2: #141414;
+    --black3: #1a1a1a;
+    --gold: #D4900A;
+    --gold-light: #F0B429;
+    --gold-dark: #A36D04;
+    --cream: #F2E8D0;
+    --cream-dim: #C8B88A;
+    --white: #FDFAF3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--black);
+    color: var(--cream);
+    font-family: 'Lato', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .page { position: relative; z-index: 1; }
+
+  /* ── EDITOR PANEL ── */
+  .editor-wrap {
+    border-bottom: 1px solid rgba(212,144,10,0.2);
+    background: var(--black2);
+  }
+
+  .editor-toggle {
+    width: 100%;
+    padding: 12px 20px;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    color: var(--gold);
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .editor-toggle:hover {
+    background: rgba(212,144,10,0.07);
+    color: var(--gold-light);
+  }
+
+  .editor-toggle .arrow {
+    font-size: 10px;
+    transition: transform 0.3s;
+    display: inline-block;
+  }
+
+  .editor-toggle.open .arrow { transform: rotate(180deg); }
+
+  /* painel */
+  .editor-panel {
+    display: none;
+    padding: 0 1.5rem 1.5rem;
+    animation: slideDown 0.25s ease;
+  }
+
+  .editor-panel.open { display: block; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* instrução */
+  .editor-hint {
+    font-size: 11.5px;
+    color: var(--cream-dim);
+    line-height: 1.7;
+    padding: 1rem 0 0.8rem;
+    border-bottom: 1px solid rgba(212,144,10,0.12);
+    margin-bottom: 1rem;
+  }
+
+  .editor-hint code {
+    background: rgba(212,144,10,0.12);
+    color: var(--gold-light);
+    padding: 1px 5px;
+    font-size: 11px;
+    border-radius: 2px;
+  }
+
+  /* layout 2 colunas no desktop */
+  .editor-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  @media (max-width: 700px) {
+    .editor-cols { grid-template-columns: 1fr; }
+  }
+
+  .editor-col-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold-dark);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  textarea#editorTA {
+    width: 100%;
+    height: 260px;
+    background: #0a0a0a;
+    color: #e0d5c0;
+    border: 1px solid rgba(212,144,10,0.25);
+    padding: 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea#editorTA:focus {
+    border-color: rgba(212,144,10,0.6);
+  }
+
+  /* preview mini */
+  .editor-preview {
+    height: 260px;
+    overflow-y: auto;
+    background: #0a0a0a;
+    border: 1px solid rgba(212,144,10,0.15);
+    padding: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dark) transparent;
+  }
+
+  .preview-item {
+    padding: 8px 10px;
+    border-left: 2px solid var(--gold-dark);
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .preview-item .p-nome {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    color: var(--cream);
+    margin-bottom: 3px;
+  }
+
+  .preview-item .p-cat {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .preview-item .p-ingr {
+    font-size: 11px;
+    color: var(--cream-dim);
+    line-height: 1.6;
+  }
+
+  .preview-item .p-preco {
+    font-size: 12px;
+    color: var(--gold-light);
+    font-family: 'Oswald', sans-serif;
+    margin-top: 4px;
+  }
+
+  /* botões */
+  .editor-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .btn-salvar {
+    flex: 1;
+    padding: 11px;
+    background: var(--gold);
+    border: none;
+    color: var(--black);
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-salvar:hover { background: var(--gold-light); }
+
+  .btn-reset {
+    padding: 11px 16px;
+    background: transparent;
+    border: 1px solid rgba(212,144,10,0.3);
+    color: var(--cream-dim);
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-reset:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(60px);
+    background: var(--gold);
+    color: var(--black);
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 10px 24px;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 3rem 2rem 2rem;
+    border-bottom: 1px solid rgba(212,144,10,0.25);
+    position: relative;
+  }
+
+  .header-line {
+    width: 60px; height: 2px;
+    background: var(--gold);
+    margin: 0 auto 1.2rem;
+  }
+
+  .tagline-top {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .brand {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    font-weight: 700;
+    color: var(--cream);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(212,144,10,0.15);
+  }
+
+  .brand span { color: var(--gold-light); }
+
+  .sub-brand {
+    font-family: 'Oswald', sans-serif;
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    margin-top: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  .since {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--cream-dim);
+    margin-top: 0.8rem;
+    letter-spacing: 0.05em;
+  }
+
+  .gold-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 1.2rem auto 0;
+    color: var(--gold);
+    font-size: 18px;
+  }
+
+  .gold-ornament::before,
+  .gold-ornament::after {
+    content: '';
+    flex: 1;
+    max-width: 80px;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold));
+  }
+
+  .gold-ornament::after {
+    background: linear-gradient(to left, transparent, var(--gold));
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 1.5rem 1rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(212,144,10,0.15);
+  }
+
+  .tab-btn {
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 7px 18px;
+    border: 1px solid rgba(212,144,10,0.4);
+    background: transparent;
+    color: var(--cream-dim);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn:hover {
+    border-color: var(--gold-light);
+    color: var(--gold-light);
+  }
+
+  .tab-btn.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: var(--black);
+    font-weight: 600;
+  }
+
+  /* ── SECTION HEADER ── */
+  .section-header {
+    text-align: center;
+    padding: 2.5rem 1rem 0.5rem;
+  }
+
+  .section-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    font-weight: 700;
+    color: var(--cream);
+  }
+
+  /* ── GRID ── */
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5px;
+    padding: 2rem 1.5rem 3rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--black2);
+    border: 1px solid rgba(212,144,10,0.12);
+    padding: 1.6rem 1.5rem;
+    position: relative;
+    transition: border-color 0.25s, transform 0.25s;
+    cursor: default;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .card:hover {
+    border-color: rgba(212,144,10,0.5);
+    transform: translateY(-2px);
+    z-index: 2;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(1) { animation-delay: 0.05s }
+  .card:nth-child(2) { animation-delay: 0.10s }
+  .card:nth-child(3) { animation-delay: 0.15s }
+  .card:nth-child(4) { animation-delay: 0.20s }
+  .card:nth-child(5) { animation-delay: 0.25s }
+  .card:nth-child(6) { animation-delay: 0.30s }
+  .card:nth-child(7) { animation-delay: 0.35s }
+  .card:nth-child(8) { animation-delay: 0.40s }
+
+  .card-badge {
+    position: absolute;
+    top: -1px; right: 18px;
+    background: var(--gold);
+    color: var(--black);
+    font-family: 'Oswald', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+  }
+
+  .card-number {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    color: var(--gold-dark);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.3rem;
+  }
+
+  .card-name {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--cream);
+    letter-spacing: 0.04em;
+    line-height: 1.15;
+    margin-bottom: 0.9rem;
+  }
+
+  .divider {
+    width: 32px; height: 2px;
+    background: var(--gold);
+    margin-bottom: 0.9rem;
+  }
+
+  .ingredients {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .ingredients li {
+    font-family: 'Lato', sans-serif;
+    font-size: 12.5px;
+    font-weight: 300;
+    color: var(--cream-dim);
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .ingredients li::before {
+    content: '·';
+    color: var(--gold);
+    font-size: 16px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .ingredients li strong {
+    color: var(--cream);
+    font-weight: 400;
+  }
+
+  .card-price {
+    margin-top: 1rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid rgba(212,144,10,0.15);
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold-light);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--cream-dim);
+  }
+
+  .empty-state p {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    opacity: 0.5;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem 1rem 3rem;
+    border-top: 1px solid rgba(212,144,10,0.2);
+  }
+
+  .footer-brand {
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+
+  .footer-sub {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 12px;
+    color: var(--cream-dim);
+    opacity: 0.7;
+  }
+
+  .hidden { display: none !important; }
+
+  /* ── LISTA DE COMPRAS ── */
+  .lista-section {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 3rem;
+    display: none;
+  }
+
+  .lista-section.active { display: block; }
+
+  /* editor da lista */
+  .lista-editor-wrap {
+    border: 1px solid rgba(212,144,10,0.2);
+    background: var(--black2);
+    margin-bottom: 2rem;
+  }
+
+  .lista-editor-toggle {
+    width: 100%;
+    padding: 12px 20px;
+    background: transparent;
+    border: none;
+    color: var(--gold);
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .lista-editor-toggle:hover {
+    background: rgba(212,144,10,0.07);
+    color: var(--gold-light);
+  }
+
+  .lista-editor-toggle .arrow {
+    font-size: 10px;
+    transition: transform 0.3s;
+  }
+
+  .lista-editor-toggle.open .arrow { transform: rotate(180deg); }
+
+  .lista-editor-panel {
+    display: none;
+    padding: 0 1.5rem 1.5rem;
+    animation: slideDown 0.25s ease;
+  }
+
+  .lista-editor-panel.open { display: block; }
+
+  .lista-editor-hint {
+    font-size: 11.5px;
+    color: var(--cream-dim);
+    line-height: 1.7;
+    padding: 1rem 0 0.8rem;
+    border-bottom: 1px solid rgba(212,144,10,0.12);
+    margin-bottom: 1rem;
+  }
+
+  textarea#listaTA {
+    width: 100%;
+    height: 200px;
+    background: #0a0a0a;
+    color: #e0d5c0;
+    border: 1px solid rgba(212,144,10,0.25);
+    padding: 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 12.5px;
+    line-height: 1.7;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  textarea#listaTA:focus { border-color: rgba(212,144,10,0.6); }
+
+  /* barra de progresso */
+  .lista-progress-bar-wrap {
+    margin-bottom: 1.5rem;
+  }
+
+  .lista-progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--gold-dark);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .lista-progress-bar {
+    height: 3px;
+    background: rgba(212,144,10,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .lista-progress-fill {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.4s ease;
+    border-radius: 2px;
+  }
+
+  /* grupos / categorias */
+  .lista-grupo {
+    margin-bottom: 1.8rem;
+  }
+
+  .lista-grupo-title {
+    font-family: 'Oswald', sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--gold);
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(212,144,10,0.2);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lista-grupo-title::before {
+    content: '';
+    width: 14px; height: 2px;
+    background: var(--gold);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  /* item da lista */
+  .lista-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border: 1px solid rgba(212,144,10,0.1);
+    margin-bottom: 5px;
+    background: var(--black2);
+    transition: background 0.2s, border-color 0.2s;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .lista-item:hover { border-color: rgba(212,144,10,0.3); }
+
+  .lista-item.checked {
+    background: rgba(212,144,10,0.05);
+    border-color: rgba(212,144,10,0.2);
+  }
+
+  /* custom checkbox */
+  .lista-cb {
+    width: 18px; height: 18px;
+    border: 1.5px solid rgba(212,144,10,0.5);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .lista-item.checked .lista-cb {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .lista-cb-tick {
+    display: none;
+    color: var(--black);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .lista-item.checked .lista-cb-tick { display: block; }
+
+  .lista-item-text {
+    flex: 1;
+    font-family: 'Lato', sans-serif;
+    font-size: 13.5px;
+    color: var(--cream);
+    letter-spacing: 0.02em;
+    transition: color 0.2s;
+  }
+
+  .lista-item.checked .lista-item-text {
+    color: var(--cream-dim);
+    text-decoration: line-through;
+    text-decoration-color: rgba(212,144,10,0.4);
+  }
+
+  .lista-item-qty {
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    color: var(--gold-light);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    min-width: 40px;
+    text-align: right;
+  }
+
+  /* botões da lista */
+  .lista-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .btn-lista-salvar {
+    flex: 1;
+    padding: 10px;
+    background: var(--gold);
+    border: none;
+    color: var(--black);
+    font-family: 'Oswald', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+    min-width: 120px;
+  }
+
+  .btn-lista-salvar:hover { background: var(--gold-light); }
+
+  .btn-lista-limpar {
+    padding: 10px 14px;
+    background: transparent;
+    border: 1px solid rgba(212,144,10,0.3);
+    color: var(--cream-dim);
+    font-family: 'Oswald', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-lista-limpar:hover { border-color: var(--gold); color: var(--gold); }
+
+  .lista-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--cream-dim);
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    opacity: 0.5;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── EDITOR PANEL ── -->
+  <div class="editor-wrap">
+    <button class="editor-toggle" id="toggleBtn" onclick="toggleEditor()">
+      ✏️ &nbsp;Editar Cardápio &nbsp;<span class="arrow">▼</span>
+    </button>
+
+    <div class="editor-panel" id="editorPanel">
+
+      <p class="editor-hint">
+        Cada item separado por <code>---</code>. Primeira linha: <code>#categoria | badge | R$ preço</code><br>
+        Segunda linha: nome do lanche. Linhas seguintes: ingredientes.<br>
+        Categorias disponíveis: <code>smash</code> &nbsp;·&nbsp; <code>classic</code> &nbsp;·&nbsp; <code>especial</code>
+      </p>
+
+      <div class="editor-cols">
+        <div>
+          <p class="editor-col-label">✏️ Texto</p>
+          <textarea id="editorTA" oninput="atualizarPreview()"></textarea>
+        </div>
+        <div>
+          <p class="editor-col-label">👁 Pré-visualização</p>
+          <div class="editor-preview" id="previewBox"></div>
+        </div>
+      </div>
+
+      <div class="editor-actions">
+        <button class="btn-salvar" onclick="salvar()">💾 &nbsp;Salvar Cardápio</button>
+        <button class="btn-reset" onclick="resetar()">↩ Restaurar Padrão</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="header-line"></div>
+    <p class="tagline-top">Brazilian Flavor · Premium Ingredients</p>
+    <h1 class="brand">The<span>Urban</span></h1>
+    <p class="sub-brand">Burger Artesanal</p>
+    <p class="since">Desde 2019</p>
+    <div class="gold-ornament">&#9670;</div>
+  </header>
+
+  <!-- ── TABS ── -->
+  <nav class="tabs" id="tabsNav">
+    <button class="tab-btn active" onclick="filter('all', this)">Todos</button>
+    <button class="tab-btn" onclick="filter('smash', this)">Smash Burgers</button>
+    <button class="tab-btn" onclick="filter('classic', this)">Clássicos</button>
+    <button class="tab-btn" onclick="filter('especial', this)">Especiais</button>
+    <button class="tab-btn tab-btn-lista" onclick="mostrarLista(this)">🛒 Lista de Compras</button>
+  </nav>
+
+  <div class="section-header">
+    <p class="section-label">Nosso Cardápio</p>
+    <h2 class="section-title">Escolha o seu</h2>
+  </div>
+
+  <div class="menu-grid" id="grid"></div>
+
+  <!-- ── LISTA DE COMPRAS ── -->
+  <div class="lista-section" id="listaSection">
+
+    <div class="section-header" style="padding-top:0;margin-bottom:1.5rem">
+      <p class="section-label">Controle de Estoque</p>
+      <h2 class="section-title">Lista de Compras</h2>
+    </div>
+
+    <!-- editor da lista -->
+    <div class="lista-editor-wrap">
+      <button class="lista-editor-toggle" id="listaToggleBtn" onclick="toggleListaEditor()">
+        ✏️ &nbsp;Editar Lista &nbsp;<span class="arrow">▼</span>
+      </button>
+      <div class="lista-editor-panel" id="listaEditorPanel">
+        <p class="lista-editor-hint">
+          Uma linha por item. Formato: <code>Nome do item | quantidade | categoria</code><br>
+          Quantidade e categoria são opcionais. Separe grupos com <code>## Nome do Grupo</code>
+        </p>
+        <textarea id="listaTA" oninput="atualizarLista()"></textarea>
+        <div class="lista-actions">
+          <button class="btn-lista-salvar" onclick="salvarLista()">💾 &nbsp;Salvar Lista</button>
+          <button class="btn-lista-limpar" onclick="desmarcarTodos()">☐ Desmarcar Todos</button>
+          <button class="btn-lista-limpar" onclick="resetarLista()">↩ Restaurar Padrão</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- barra de progresso -->
+    <div class="lista-progress-bar-wrap">
+      <div class="lista-progress-label">
+        <span>Progresso</span>
+        <span id="listaProgressoTexto">0 / 0 itens</span>
+      </div>
+      <div class="lista-progress-bar">
+        <div class="lista-progress-fill" id="listaProgressoBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- itens da lista gerados por JS -->
+    <div id="listaItens"></div>
+
+  </div>
+
+  <footer>
+    <p class="footer-brand">Ishikawa Burger Artesanal</p>
+    <p class="footer-sub">Feito com ingredientes premium, desde 2019</p>
+  </footer>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Cardápio salvo!</div>
+
+<script>
+
+/* ─── CARDÁPIO PADRÃO ─── */
+const PADRAO = `
+
+
+
+
+
+
+
+
+
+
+#smash | |
+Urban Bacon Smash|🔥 Especial|
+Brioche 
+Carne 
+mussarela 
+Bacon Picado
+Urban Maionese
+---
+#smash | ⚡ Popular |
+Urban Costela Smash| 
+Brioche 
+Carne Costela
+mussarela 
+Bacon Picado
+Urban Maionese
+---
+#smash | |
+Cheddar BBQ Smash| 
+Brioche
+Carne 
+Cheddar
+Cebola Caramelizada
+barbacue
+---
+#smash | 🔥 Especial |
+Urban Chicken Fresh| 
+Brioche 
+Frango
+Queijo Prato
+Alface
+Tomate
+Cebola Roxa
+Urban Maionese
+---
+#smash | 🔥 Destaque |
+Smash Deluxe| 
+Brioche 
+Carne 
+Cheddar
+Bacon
+Cebola Roxa
+Picles
+Maionese Urban
+---
+#smash | |
+
+Brioche 
+Carne 
+Mussarela 
+Bacon+Frango Picado
+Cebola Roxa Chapeada
+Maionese de Chimi-Churi
+---
+#smash | |
+Urban Egg| 
+Brioche 
+Carne 
+Mussarela x2
+Ovo 
+Tomate 
+Maionese Urban
+---
+
+
+
+
+
+
+
+
+
+
+
+
+
+---
+#classic | | 
+Start
+Pão Brioche
+Carne 180g
+Queijo Prato
+Maionese do Chef
+
+---
+#classic | | 
+Universitário
+Pão Brioche
+Maionese do Chef
+Carne 180g
+Queijo Prato
+Cebola Chapeada
+Tomate Chapeado
+
+---
+#classic | | 
+Salad
+Pão Brioche
+Molho do Chef
+Carne 180g
+Queijo Prato
+Alface · Tomate · Cebola
+
+---
+#classic | 🔥 Destaque | 
+Smokey King
+Pão Brioche
+Barbecue
+Carne 180g
+Bacon Picado
+Calabresa Picada
+Cebola Chapeada
+2x Mussarela Chapeada
+Maionese do Chef
+
+---
+#classic | | 
+Mozza Boom
+Pão Brioche
+Maionese do Chef
+Hamburguer 180g
+Muçarela Empanada
+Cheddar Creme
+Bacon Picado
+
+---
+#classic | ⭐ Premium | 
+Crispy Royale
+Pão Brioche
+Maionese do Chef
+Hamburguer 180g
+Muçarela
+Catupiry Empanado
+Molho do Chef
+Bacon Crispy`;
+
+/* ─── PARSER ─── */
+function parseCardapio(texto) {
+  return texto.split('---')
+    .map(b => b.trim())
+    .filter(Boolean)
+    .map(bloco => {
+      const linhas = bloco.split('\n').map(l => l.trim()).filter(Boolean);
+      if (!linhas.length) return null;
+
+      let categoria = 'classic', badge = '', preco = '';
+
+      if (linhas[0].startsWith('#')) {
+        const partes = linhas[0].split('|').map(p => p.trim());
+        categoria = partes[0].replace('#', '').toLowerCase() || 'classic';
+        badge = partes[1] || '';
+        preco = partes[2] || '';
+        linhas.shift();
+      }
+
+      if (!linhas.length) return null;
+
+      const nome = linhas[0];
+      const ingredientes = linhas.slice(1);
+
+      return { categoria, badge, preco, nome, ingredientes };
+    })
+    .filter(Boolean);
+}
+
+/* ─── GERAR CARDS ─── */
+function gerar(itens) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  if (!itens.length) {
+    grid.innerHTML = '<div class="empty-state"><p>Nenhum item no cardápio ainda.</p></div>';
+    return;
+  }
+
+  itens.forEach((item, i) => {
+    const num = String(i + 1).padStart(2, '0');
+
+    // destaca ingredientes com número (ex: "2x", "180g")
+    const ingredientesHTML = item.ingredientes.map(ing => {
+      const dest = ing.replace(/(\b\d+[xgXG]?\b)/g, '<strong>$1</strong>');
+      return `<li>${dest}</li>`;
+    }).join('');
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.cat = item.categoria;
+    card.style.animationDelay = `${0.04 * (i % 8) + 0.04}s`;
+
+    card.innerHTML = `
+      ${item.badge ? `<div class="card-badge">${item.badge}</div>` : ''}
+      <span class="card-number">${num}</span>
+      <h3 class="card-name">${item.nome}</h3>
+      <div class="divider"></div>
+      <ul class="ingredients">${ingredientesHTML}</ul>
+      ${item.preco ? `<div class="card-price">${item.preco}</div>` : ''}
+    `;
+
+    grid.appendChild(card);
+  });
+
+  // re-aplica filtro ativo
+  const ativo = document.querySelector('.tab-btn.active');
+  if (ativo) {
+    const cat = ativo.textContent.trim();
+    const map = { 'Todos': 'all', 'Smash Burgers': 'smash', 'Clássicos': 'classic', 'Especiais': 'especial' };
+    aplicarFiltro(map[cat] || 'all');
+  }
+}
+
+/* ─── FILTRO ─── */
+function filter(cat, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // garante que o cardápio aparece e a lista some
+  document.getElementById('grid').style.display = '';
+  document.querySelector('.section-header').style.display = '';
+  document.getElementById('listaSection').classList.remove('active');
+
+  aplicarFiltro(cat);
+}
+
+function aplicarFiltro(cat) {
+  document.querySelectorAll('.card').forEach(card => {
+    const show = cat === 'all' || card.dataset.cat === cat;
+    card.classList.toggle('hidden', !show);
+  });
+}
+
+/* ─── EDITOR TOGGLE ─── */
+function toggleEditor() {
+  const panel = document.getElementById('editorPanel');
+  const btn = document.getElementById('toggleBtn');
+  const open = panel.classList.toggle('open');
+  btn.classList.toggle('open', open);
+}
+
+/* ─── PREVIEW AO VIVO ─── */
+function atualizarPreview() {
+  const texto = document.getElementById('editorTA').value;
+  const itens = parseCardapio(texto);
+  const box = document.getElementById('previewBox');
+
+  if (!itens.length) {
+    box.innerHTML = '<p style="color:var(--cream-dim);font-size:11px;padding:8px">Nenhum item ainda…</p>';
+    return;
+  }
+
+  box.innerHTML = itens.map(item => `
+    <div class="preview-item">
+      <div class="p-cat">${item.categoria}${item.badge ? ' · ' + item.badge : ''}</div>
+      <div class="p-nome">${item.nome}</div>
+      <div class="p-ingr">${item.ingredientes.join(' · ')}</div>
+      ${item.preco ? `<div class="p-preco">${item.preco}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+/* ─── SALVAR ─── */
+function salvar() {
+  const texto = document.getElementById('editorTA').value;
+  localStorage.setItem('ishikawa_cardapio', texto);
+  gerar(parseCardapio(texto));
+  mostrarToast('Cardápio salvo!');
+}
+
+/* ─── RESETAR ─── */
+function resetar() {
+  if (!confirm('Restaurar o cardápio padrão? As edições serão perdidas.')) return;
+  document.getElementById('editorTA').value = PADRAO;
+  atualizarPreview();
+}
+
+/* ─── TOAST ─── */
+function mostrarToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ─── INIT ─── */
+function init() {
+  const salvo = localStorage.getItem('ishikawa_cardapio') || PADRAO;
+  document.getElementById('editorTA').value = salvo;
+  atualizarPreview();
+  gerar(parseCardapio(salvo));
+}
+
+init();
+
+/* ─────────────────────────────────────
+   LISTA DE COMPRAS
+───────────────────────────────────── */
+
+const LISTA_PADRAO = 
+`## Lista de Compras
+
+
+
+
+
+
+
+##Pães 
+Brioche | 10unid
+Australiano| 10unid
+
+##Mercado 
+Maionese Hanz| 1unid
+Catchup Sache | 10unid
+Barbacue| 1unid
+Picles Hemmer | 1unid
+Leite| 1unid
+Bisnaga molho verde | 1unid
+Batata Congelada| 2Kg
+
+
+##Carnes
+40% Costela Gordurosa| 1unid
+60% Acem,Patinho,| 1unid
+Bacon Fatias | 1unid
+Bacon peça| 1unid
+Calabresa | 1unid
+
+##Queijos
+Cheddar Fatiado| 1Kg
+Prato | 1Kg
+Mussarela Fat| 1Kg
+Mussarela Barra| 1Kg
+Catupiry Bisnaga| 1Kg
+
+##Sacolão 
+Alface | 1unid
+Tomate| 1Kg
+Cebola | 1Kg
+Cebola Roxa| 1Kg
+Cebolinha | 1unid
+
+##Delivery 
+Saquinho Geladinho| 1unid
+Saco Craft| 1unid
+Papel Manteiga | 1unid
+
+##Outros 
+Espatula Hamburguer| 2unid
+Molde Hamburguer| 1unid
+Tapaweres| 10unid
+Grampeador| 1unid
+
+
+
+`;
+
+let listaChecks = {}; // { "item_key": true/false }
+
+/* parser da lista */
+function parseLista(texto) {
+  const linhas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+  const grupos = [];
+  let grupoAtual = { nome: 'Geral', itens: [] };
+
+  linhas.forEach(linha => {
+    if (linha.startsWith('##')) {
+      if (grupoAtual.itens.length) grupos.push(grupoAtual);
+      grupoAtual = { nome: linha.replace(/^##\s*/, ''), itens: [] };
+    } else {
+      const partes = linha.split('|').map(p => p.trim());
+      grupoAtual.itens.push({
+        nome: partes[0],
+        qty: partes[1] || '',
+        key: partes[0].toLowerCase().replace(/\s+/g, '_')
+      });
+    }
+  });
+
+  if (grupoAtual.itens.length) grupos.push(grupoAtual);
+  return grupos;
+}
+
+/* renderizar lista */
+function renderLista() {
+  const texto = document.getElementById('listaTA').value;
+  const grupos = parseLista(texto);
+  const container = document.getElementById('listaItens');
+
+  if (!grupos.length || grupos.every(g => !g.itens.length)) {
+    container.innerHTML = '<p class="lista-empty">Nenhum item na lista ainda.</p>';
+    atualizarProgresso(0, 0);
+    return;
+  }
+
+  let totalItens = 0, checados = 0;
+
+  container.innerHTML = grupos.map(grupo => {
+    const itensHTML = grupo.itens.map(item => {
+      totalItens++;
+      const checked = !!listaChecks[item.key];
+      if (checked) checados++;
+      return `
+        <div class="lista-item ${checked ? 'checked' : ''}" onclick="toggleItem('${item.key}', this)">
+          <div class="lista-cb"><span class="lista-cb-tick">✓</span></div>
+          <span class="lista-item-text">${item.nome}</span>
+          ${item.qty ? `<span class="lista-item-qty">${item.qty}</span>` : ''}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="lista-grupo">
+        <div class="lista-grupo-title">${grupo.nome}</div>
+        ${itensHTML}
+      </div>`;
+  }).join('');
+
+  atualizarProgresso(checados, totalItens);
+}
+
+function atualizarLista() { renderLista(); }
+
+function toggleItem(key, el) {
+  listaChecks[key] = !listaChecks[key];
+  el.classList.toggle('checked', listaChecks[key]);
+
+  // atualiza barra sem re-renderizar tudo
+  const todos = document.querySelectorAll('.lista-item');
+  const marcados = document.querySelectorAll('.lista-item.checked');
+  atualizarProgresso(marcados.length, todos.length);
+
+  salvarChecksLista();
+}
+
+function atualizarProgresso(checos, total) {
+  const pct = total > 0 ? Math.round((checos / total) * 100) : 0;
+  document.getElementById('listaProgressoBar').style.width = pct + '%';
+  document.getElementById('listaProgressoTexto').textContent = `${checos} / ${total} itens`;
+}
+
+function desmarcarTodos() {
+  listaChecks = {};
+  salvarChecksLista();
+  renderLista();
+}
+
+function salvarLista() {
+  const texto = document.getElementById('listaTA').value;
+  localStorage.setItem('ishikawa_lista', texto);
+  renderLista();
+  mostrarToast('Lista salva!');
+}
+
+function resetarLista() {
+  if (!confirm('Restaurar a lista padrão? As edições serão perdidas.')) return;
+  document.getElementById('listaTA').value = LISTA_PADRAO;
+  renderLista();
+}
+
+function salvarChecksLista() {
+  localStorage.setItem('ishikawa_lista_checks', JSON.stringify(listaChecks));
+}
+
+function toggleListaEditor() {
+  const panel = document.getElementById('listaEditorPanel');
+  const btn = document.getElementById('listaToggleBtn');
+  const open = panel.classList.toggle('open');
+  btn.classList.toggle('open', open);
+}
+
+/* mostrar aba Lista de Compras */
+function mostrarLista(btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // oculta o cardápio e mostra a lista
+  document.getElementById('grid').style.display = 'none';
+  document.querySelector('.section-header').style.display = 'none';
+  document.getElementById('listaSection').classList.add('active');
+}
+
+/* init lista */
+function initLista() {
+  const salvoTexto = localStorage.getItem('ishikawa_lista') || LISTA_PADRAO;
+  const salvoChecks = localStorage.getItem('ishikawa_lista_checks');
+  document.getElementById('listaTA').value = salvoTexto;
+  listaChecks = salvoChecks ? JSON.parse(salvoChecks) : {};
+  renderLista();
+}
+
+initLista();
+</script>
+</body>
+</html>
